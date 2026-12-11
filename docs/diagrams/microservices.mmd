@@ -1,0 +1,63 @@
+flowchart TD
+  %% Client Layer
+  User[Customer Browser] --> Frontend[ReactJS + Vite SPA]
+  LoadTest[Load Test Client - Apache Benchmark] --> Gateway[API Gateway - Node.js Express]
+  Frontend --> Gateway
+
+  %% API Gateway Routing
+  subgraph GatewayLayer ["API Gateway Layer"]
+    Gateway
+  end
+
+  %% Microservices Layer
+  Gateway --> UserService[User Service]
+  Gateway --> ProductService[Product Service]
+  Gateway --> NginxLB[Nginx Load Balancer - Port 3002]
+  Gateway --> OrderService[Order Service]
+  Gateway --> PaymentService[Payment Service]
+  Gateway --> NotificationService[Notification Service]
+
+  %% Scaled Cart Services
+  subgraph CartScaling ["Cart Service Scaling (Chapter III)"]
+    NginxLB --> Cart1[Cart Service Instance 1]
+    NginxLB --> Cart2[Cart Service Instance 2]
+    NginxLB --> Cart3[Cart Service Instance 3]
+  end
+
+  %% Cache Layer
+  Cart1 & Cart2 & Cart3 <--> RedisCache[(Redis Cache - Port 6379)]
+
+  %% Database Per Service Layer
+  UserService --> UserDB[(MySQL vietcart_user)]
+  ProductService --> ProductDB[(MySQL vietcart_product)]
+  Cart1 & Cart2 & Cart3 --> CartDB[(MySQL vietcart_cart)]
+  OrderService --> OrderDB[(MySQL vietcart_order)]
+  PaymentService --> PaymentDB[(MySQL vietcart_payment)]
+  NotificationService --> NotificationDB[(MySQL vietcart_notification)]
+
+  %% Inter-service Communications
+  OrderService --> ProductService
+  OrderService --> NginxLB
+  OrderService --> UserService
+  OrderService --> NotificationService
+  UserService --> NotificationService
+  PaymentService --> OrderService
+
+  %% Style Definitions
+  style Gateway fill:#fff7ed,stroke:#f97316,stroke-width:2px
+  style NginxLB fill:#faf5ff,stroke:#a855f7,stroke-width:2px
+  style RedisCache fill:#faf5ff,stroke:#a855f7,stroke-width:2px
+  style Cart1 fill:#f0fdf4,stroke:#16a34a,stroke-width:1.5px
+  style Cart2 fill:#f0fdf4,stroke:#16a34a,stroke-width:1.5px
+  style Cart3 fill:#f0fdf4,stroke:#16a34a,stroke-width:1.5px
+  style UserService fill:#f0fdf4,stroke:#22c55e,stroke-width:1.5px
+  style ProductService fill:#f0fdf4,stroke:#22c55e,stroke-width:1.5px
+  style OrderService fill:#f0fdf4,stroke:#22c55e,stroke-width:1.5px
+  style PaymentService fill:#f0fdf4,stroke:#22c55e,stroke-width:1.5px
+  style NotificationService fill:#f0fdf4,stroke:#22c55e,stroke-width:1.5px
+  style UserDB fill:#f0fdfa,stroke:#0d9488,stroke-width:2px
+  style ProductDB fill:#f0fdfa,stroke:#0d9488,stroke-width:2px
+  style CartDB fill:#f0fdfa,stroke:#0d9488,stroke-width:2px
+  style OrderDB fill:#f0fdfa,stroke:#0d9488,stroke-width:2px
+  style PaymentDB fill:#f0fdfa,stroke:#0d9488,stroke-width:2px
+  style NotificationDB fill:#f0fdfa,stroke:#0d9488,stroke-width:2px

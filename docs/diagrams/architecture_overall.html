@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VietCart - Interactive Overall Architecture Diagram</title>
+  <!-- Google Fonts (Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-sub: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border-color: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header Bar */
+    header {
+      background-color: #ffffff;
+      border-bottom: 1px solid var(--border-color);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    .title-area h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+    }
+
+    .title-area p {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Controls Panel */
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background-color: #ffffff;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: #334155;
+    }
+
+    .btn:hover {
+      background-color: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-group {
+      display: flex;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-group .btn {
+      border: none;
+      border-radius: 0;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .btn-group .btn:last-child {
+      border-right: none;
+    }
+
+    /* Main Diagram Container */
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+    }
+
+    .canvas-container:active {
+      cursor: grabbing;
+    }
+
+    #diagram-viewport {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    svg {
+      max-width: 1200px;
+      max-height: 1080px;
+      width: 90vw;
+      height: 85vh;
+      user-select: none;
+    }
+
+    /* Help overlay */
+    .tooltip-overlay {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      background-color: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 10px 16px;
+      border-radius: 20px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 100;
+    }
+
+    .tooltip-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #10b981;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.9); opacity: 0.6; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(0.9); opacity: 0.6; }
+    }
+
+    /* Interactive SVG Classes defined for DOM modification */
+    .interactive-node {
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
+    }
+    
+    .interactive-node:hover {
+      transform: translate(0, -5px) scale(1.02);
+    }
+
+    .connection-line {
+      transition: stroke 0.3s ease, stroke-width 0.3s ease, stroke-dasharray 0.3s ease;
+    }
+
+    /* Highlight effects classes */
+    .node-highlighted {
+      filter: drop-shadow(0 8px 16px rgba(37, 99, 235, 0.25)) !important;
+    }
+    
+    .node-dimmed {
+      opacity: 0.35;
+    }
+
+    .line-highlighted {
+      stroke: #2563eb !important;
+      stroke-width: 3.5px !important;
+      stroke-dasharray: none !important;
+      animation: stroke-pulse 2s infinite;
+    }
+
+    @keyframes stroke-pulse {
+      0% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.6; }
+      100% { stroke-opacity: 1; }
+    }
+
+    /* Floating service panel */
+    .info-panel {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      width: 320px;
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.05);
+      z-index: 100;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+
+    .info-panel.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .info-panel h3 {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .info-panel .tech {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      background-color: #f1f5f9;
+      color: #475569;
+      padding: 3px 8px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .info-panel p {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .info-panel .details {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 12px;
+    }
+
+    .info-panel .details-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .info-panel .details-label {
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .info-panel .details-val {
+      color: #0f172a;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Section -->
+  <header>
+    <div class="title-area">
+      <h1>VietCart - Overall Microservices Architecture</h1>
+      <p>Interactive Diagram | Hover components to trace active data pathways</p>
+    </div>
+    
+    <div class="controls">
+      <!-- Navigation controls -->
+      <div class="btn-group">
+        <button class="btn" id="btn-zoom-in" title="Zoom In">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <button class="btn" id="btn-zoom-out" title="Zoom Out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <button class="btn" id="btn-zoom-reset">Reset</button>
+      </div>
+
+      <!-- Export controls -->
+      <button class="btn btn-primary" id="btn-export-svg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Export SVG
+      </button>
+      <button class="btn" id="btn-export-png">
+        Export PNG Image
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Area -->
+  <div class="canvas-container" id="canvas-container">
+    <div id="diagram-viewport">
+      <!-- Embedded Standalone SVG containing detailed interaction metadata -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1080" id="interactive-svg">
+        <defs>
+          <!-- Shadows -->
+          <filter id="drop-shadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.08" />
+          </filter>
+          <filter id="shadow-sm" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.06" />
+          </filter>
+          
+          <!-- Layer Panel Backgrounds -->
+          <linearGradient id="client-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f0f9ff" />
+            <stop offset="100%" stop-color="#e0f2fe" />
+          </linearGradient>
+          <linearGradient id="gateway-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fff7ed" />
+            <stop offset="100%" stop-color="#ffedd5" />
+          </linearGradient>
+          <linearGradient id="microservices-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f0fdf4" />
+            <stop offset="100%" stop-color="#dcfce7" />
+          </linearGradient>
+          <linearGradient id="lb-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#faf5ff" />
+            <stop offset="100%" stop-color="#f3e8ff" />
+          </linearGradient>
+          <linearGradient id="db-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f0fdfa" />
+            <stop offset="100%" stop-color="#ccfbf1" />
+          </linearGradient>
+
+          <!-- Component Gradients -->
+          <linearGradient id="box-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#f8fafc" />
+          </linearGradient>
+          <linearGradient id="box-orange" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#fffbeb" />
+          </linearGradient>
+          <linearGradient id="box-green" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#f0fdf4" />
+          </linearGradient>
+          <linearGradient id="box-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#faf5ff" />
+          </linearGradient>
+          <linearGradient id="box-teal" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#f0fdfa" />
+          </linearGradient>
+
+          <!-- Arrowheads -->
+          <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1e293b" />
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#701a75" />
+          </marker>
+        </defs>
+
+        <!-- Outer Poster Border -->
+        <rect x="10" y="10" width="1180" height="1060" rx="16" fill="none" stroke="#1e293b" stroke-width="4" />
+
+        <!-- TITLE BLOCK -->
+        <g transform="translate(60, 45)">
+          <text x="540" y="20" font-size="28" font-weight="800" text-anchor="middle" fill="#0f172a" letter-spacing="-0.5px">"VietCart" E-Commerce: Overall System Architecture</text>
+          <text x="540" y="48" font-size="16" font-weight="500" text-anchor="middle" fill="#64748b">Scale-Out High-Performance Microservices Architecture &amp; Database-per-Service Model</text>
+        </g>
+
+        <!-- ========================================== -->
+        <!-- 1. CLIENT LAYER -->
+        <!-- ========================================== -->
+        <g id="layer-client" transform="translate(30, 120)">
+          <rect width="1140" height="140" rx="12" fill="url(#client-grad)" stroke="#bae6fd" stroke-width="2" />
+          <text x="25" y="32" font-size="14" font-weight="800" fill="#0369a1" letter-spacing="1px">CLIENT LAYER</text>
+          
+          <!-- Web Client Node -->
+          <g class="interactive-node" data-id="client-web" transform="translate(240, 30)" filter="url(#drop-shadow)">
+            <rect width="320" height="80" rx="10" fill="url(#box-blue)" stroke="#38bdf8" stroke-width="2" />
+            <g transform="translate(20, 20)">
+              <rect width="40" height="40" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+              <circle cx="8" cy="8" r="2" fill="#ef4444" />
+              <circle cx="14" cy="8" r="2" fill="#f59e0b" />
+              <circle cx="20" cy="8" r="2" fill="#10b981" />
+              <rect x="6" y="16" width="28" height="18" rx="2" fill="none" stroke="#0284c7" stroke-width="1.5" />
+              <line x1="12" y1="22" x2="22" y2="22" stroke="#0284c7" stroke-width="1.5" stroke-linecap="round" />
+              <line x1="12" y1="28" x2="18" y2="28" stroke="#0284c7" stroke-width="1.5" stroke-linecap="round" />
+            </g>
+            <text x="75" y="38" font-size="16" font-weight="700" fill="#0f172a">Customer Web Portal</text>
+            <text x="75" y="58" font-size="14" font-weight="500" fill="#64748b">(ReactJS + Vite SPA)</text>
+          </g>
+
+          <!-- Apache ab Client Node -->
+          <g class="interactive-node" data-id="client-ab" transform="translate(585, 30)" filter="url(#drop-shadow)">
+            <rect width="280" height="80" rx="10" fill="url(#box-blue)" stroke="#38bdf8" stroke-width="2" />
+            <g transform="translate(20, 20)">
+              <rect width="40" height="40" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+              <path d="M 8 28 A 12 12 0 0 1 32 28" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" />
+              <line x1="20" y1="26" x2="28" y2="16" stroke="#ef4444" stroke-width="3" stroke-linecap="round" />
+              <circle cx="20" cy="26" r="3" fill="#0284c7" />
+            </g>
+            <text x="75" y="38" font-size="16" font-weight="700" fill="#0f172a">Load Test Client</text>
+            <text x="75" y="58" font-size="14" font-weight="500" fill="#64748b">(Apache Benchmark - ab)</text>
+          </g>
+
+          <!-- Docker Node -->
+          <g class="interactive-node" data-id="docker" transform="translate(890, 30)" filter="url(#drop-shadow)">
+            <rect width="220" height="80" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+            <g transform="translate(15, 22)">
+              <path d="M6,17.5 C9.5,17.5 12.5,15.5 14,12.5 C15.5,15.5 18.5,17.5 22,17.5 C24.5,17.5 26,16.5 27,15.5 C25,15.5 22,14.5 20,13.5 C19.5,12 19.5,10.5 20,9.5 C21.5,9.5 23.5,10 24.5,11 C26,10.5 28.5,10.5 29.5,11 C29.5,9.5 28,8 26.5,7 C24.5,7 23,8 22.5,9 C19,9 15.5,11 14,14 C12.5,11 9,9 5.5,9 C5,8 3.5,7 1.5,7 C0,8 -1.5,9.5 -1.5,11 C-0.5,10.5 2,10.5 3.5,11 C4.5,10 6.5,9.5 8,9.5 C8.5,10.5 8.5,12 8,13.5 C6,14.5 3,15.5 1,15.5 C2,16.5 3.5,17.5 6,17.5 Z" fill="#38bdf8" />
+              <rect x="8" y="4" width="3" height="3" fill="#38bdf8" />
+              <rect x="12" y="4" width="3" height="3" fill="#38bdf8" />
+              <rect x="16" y="4" width="3" height="3" fill="#38bdf8" />
+              <rect x="10" y="0" width="3" height="3" fill="#38bdf8" />
+              <rect x="14" y="0" width="3" height="3" fill="#38bdf8" />
+            </g>
+            <text x="65" y="38" font-size="14" font-weight="700" fill="#ffffff">Containerized with</text>
+            <text x="65" y="56" font-size="14" font-weight="700" fill="#38bdf8">Docker Compose</text>
+          </g>
+        </g>
+
+        <!-- Client -> Gateway Connections -->
+        <g>
+          <line class="connection-line" data-routes="client-web" x1="430" y1="260" x2="430" y2="295" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+          <line class="connection-line" data-routes="client-ab" x1="725" y1="260" x2="725" y2="295" stroke="#1e293b" stroke-width="2.5" marker-end="url(#arrow)" />
+          <rect x="520" y="262" width="160" height="26" rx="13" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+          <text x="600" y="280" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">HTTPS / REST API</text>
+        </g>
+
+        <!-- ========================================== -->
+        <!-- 2. API GATEWAY LAYER -->
+        <!-- ========================================== -->
+        <g id="layer-gateway" transform="translate(30, 295)">
+          <rect width="1140" height="135" rx="12" fill="url(#gateway-grad)" stroke="#fed7aa" stroke-width="2" />
+          <text x="25" y="32" font-size="14" font-weight="800" fill="#c2410c" letter-spacing="1px">API GATEWAY</text>
+          
+          <g class="interactive-node" data-id="gateway" transform="translate(240, 20)" filter="url(#drop-shadow)">
+            <rect width="660" height="95" rx="10" fill="url(#box-orange)" stroke="#f97316" stroke-width="2" />
+            <text x="330" y="30" font-size="17" font-weight="800" text-anchor="middle" fill="#0f172a">API Gateway (Node.js Express)</text>
+            
+            <g transform="translate(30, 46)">
+              <rect width="180" height="32" rx="16" fill="#fff7ed" stroke="#ffedd5" stroke-width="1.5" />
+              <text x="90" y="21" font-size="13" font-weight="700" fill="#ea580c" text-anchor="middle">JWT Authentication</text>
+              
+              <rect x="200" y="0" width="180" height="32" rx="16" fill="#fff7ed" stroke="#ffedd5" stroke-width="1.5" />
+              <text x="290" y="21" font-size="13" font-weight="700" fill="#ea580c" text-anchor="middle">Rate Limiting</text>
+              
+              <rect x="400" y="0" width="200" height="32" rx="16" fill="#fff7ed" stroke="#ffedd5" stroke-width="1.5" />
+              <text x="500" y="21" font-size="13" font-weight="700" fill="#ea580c" text-anchor="middle">Request Routing &amp; Proxy</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- Gateway -> Microservices bus connection -->
+        <g id="gateway-bus-system">
+          <line class="connection-line" data-bus="main" x1="600" y1="430" x2="600" y2="465" stroke="#1e293b" stroke-width="2.5" />
+          <line class="connection-line" data-bus="bar" x1="125" y1="465" x2="1075" y2="465" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" />
+          
+          <line class="connection-line" data-service-path="user" x1="125" y1="465" x2="125" y2="495" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" />
+          <line class="connection-line" data-service-path="product" x1="315" y1="465" x2="315" y2="495" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" />
+          <line class="connection-line" data-service-path="cart" x1="505" y1="465" x2="505" y2="495" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" />
+          <line class="connection-line" data-service-path="order" x1="695" y1="465" x2="695" y2="495" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" />
+          <line class="connection-line" data-service-path="payment" x1="885" y1="465" x2="885" y2="495" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" />
+          <line class="connection-line" data-service-path="notification" x1="1075" y1="465" x2="1075" y2="495" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)" />
+        </g>
+
+        <!-- ========================================== -->
+        <!-- 3. MICROSERVICES LAYER -->
+        <!-- ========================================== -->
+        <g id="layer-microservices" transform="translate(30, 495)">
+          <rect width="1140" height="175" rx="12" fill="url(#microservices-grad)" stroke="#bbf7d0" stroke-width="2" />
+          <text x="25" y="32" font-size="14" font-weight="800" fill="#15803d" letter-spacing="1px">MICROSERVICES LAYER</text>
+          
+          <!-- User Service -->
+          <g class="interactive-node" data-id="user" transform="translate(35, 40)" filter="url(#drop-shadow)">
+            <rect width="160" height="105" rx="10" fill="url(#box-green)" stroke="#22c55e" stroke-width="2" />
+            <g transform="translate(68, 15)">
+              <rect x="0" y="8" width="24" height="16" rx="4" fill="none" stroke="#16a34a" stroke-width="2" />
+              <path d="M 6 8 L 6 4 A 6 6 0 0 1 18 4 L 18 8" fill="none" stroke="#16a34a" stroke-width="2" />
+              <circle cx="12" cy="15" r="2" fill="#16a34a" />
+            </g>
+            <text x="80" y="65" font-size="14" font-weight="800" text-anchor="middle" fill="#0f172a">User Service</text>
+            <text x="80" y="85" font-size="12" font-weight="600" text-anchor="middle" fill="#16a34a">(Node.js Express)</text>
+          </g>
+
+          <!-- Product Service -->
+          <g class="interactive-node" data-id="product" transform="translate(225, 40)" filter="url(#drop-shadow)">
+            <rect width="160" height="105" rx="10" fill="url(#box-green)" stroke="#22c55e" stroke-width="2" />
+            <g transform="translate(68, 15)">
+              <polygon points="12,2 2,7 12,12 22,7" fill="none" stroke="#16a34a" stroke-width="2" />
+              <path d="M 2 7 L 2 17 L 12 22 L 12 12" fill="none" stroke="#16a34a" stroke-width="2" />
+              <path d="M 22 7 L 22 17 L 12 22" fill="none" stroke="#16a34a" stroke-width="2" />
+            </g>
+            <text x="80" y="65" font-size="14" font-weight="800" text-anchor="middle" fill="#0f172a">Product Service</text>
+            <text x="80" y="85" font-size="12" font-weight="600" text-anchor="middle" fill="#16a34a">(Node.js Express)</text>
+          </g>
+
+          <!-- Cart Service (Scaled stacked card) -->
+          <g class="interactive-node" data-id="cart" transform="translate(415, 40)">
+            <rect x="8" y="-8" width="160" height="105" rx="10" fill="#e8f5e9" stroke="#86efac" stroke-width="1.5" opacity="0.6" />
+            <rect x="4" y="-4" width="160" height="105" rx="10" fill="#e8f5e9" stroke="#4ade80" stroke-width="1.5" opacity="0.8" />
+            <g filter="url(#drop-shadow)">
+              <rect width="160" height="105" rx="10" fill="url(#box-green)" stroke="#16a34a" stroke-width="2.5" />
+              <g transform="translate(68, 12)">
+                <circle cx="6" cy="19" r="2" fill="#15803d" />
+                <circle cx="17" cy="19" r="2" fill="#15803d" />
+                <path d="M 2 3 L 5 3 L 8 15 L 20 15 L 22 6 L 6 6" fill="none" stroke="#15803d" stroke-width="2" stroke-linejoin="round" />
+              </g>
+              <text x="80" y="62" font-size="14" font-weight="800" text-anchor="middle" fill="#0f172a">Cart Service</text>
+              <text x="80" y="78" font-size="11" font-weight="600" text-anchor="middle" fill="#16a34a">(Node.js Express)</text>
+              <rect x="25" y="84" width="110" height="16" rx="8" fill="#15803d" />
+              <text x="80" y="96" font-size="9" font-weight="800" text-anchor="middle" fill="#ffffff">SCALED INSTANCES (3x)</text>
+            </g>
+          </g>
+
+          <!-- Order Service -->
+          <g class="interactive-node" data-id="order" transform="translate(605, 40)" filter="url(#drop-shadow)">
+            <rect width="160" height="105" rx="10" fill="url(#box-green)" stroke="#22c55e" stroke-width="2" />
+            <g transform="translate(68, 15)">
+              <rect x="2" y="4" width="20" height="18" rx="3" fill="none" stroke="#16a34a" stroke-width="2" />
+              <rect x="8" y="1" width="8" height="4" rx="1" fill="#16a34a" />
+              <line x1="7" y1="10" x2="17" y2="10" stroke="#16a34a" stroke-width="2" stroke-linecap="round" />
+              <line x1="7" y1="14" x2="17" y2="14" stroke="#16a34a" stroke-width="2" stroke-linecap="round" />
+              <line x1="7" y1="18" x2="13" y2="18" stroke="#16a34a" stroke-width="2" stroke-linecap="round" />
+            </g>
+            <text x="80" y="65" font-size="14" font-weight="800" text-anchor="middle" fill="#0f172a">Order Service</text>
+            <text x="80" y="85" font-size="12" font-weight="600" text-anchor="middle" fill="#16a34a">(Node.js Express)</text>
+          </g>
+
+          <!-- Payment Service -->
+          <g class="interactive-node" data-id="payment" transform="translate(795, 40)" filter="url(#drop-shadow)">
+            <rect width="160" height="105" rx="10" fill="url(#box-green)" stroke="#22c55e" stroke-width="2" />
+            <g transform="translate(68, 15)">
+              <rect x="0" y="3" width="24" height="18" rx="3" fill="none" stroke="#16a34a" stroke-width="2" />
+              <line x1="0" y1="9" x2="24" y2="9" stroke="#16a34a" stroke-width="2" />
+              <rect x="4" y="13" width="5" height="4" fill="#16a34a" />
+              <line x1="13" y1="15" x2="19" y2="15" stroke="#16a34a" stroke-width="2" />
+            </g>
+            <text x="80" y="65" font-size="14" font-weight="800" text-anchor="middle" fill="#0f172a">Payment Service</text>
+            <text x="80" y="85" font-size="12" font-weight="600" text-anchor="middle" fill="#16a34a">(Node.js Express)</text>
+          </g>
+
+          <!-- Notification Service -->
+          <g class="interactive-node" data-id="notification" transform="translate(985, 40)" filter="url(#drop-shadow)">
+            <rect width="160" height="105" rx="10" fill="url(#box-green)" stroke="#22c55e" stroke-width="2" />
+            <g transform="translate(68, 15)">
+              <path d="M12,2 A5,5 0 0,0 7,7 L7,14 L5,16 L5,17 L19,17 L19,16 L17,14 L17,7 A5,5 0 0,0 12,2 Z" fill="none" stroke="#16a34a" stroke-width="2" stroke-linejoin="round" />
+              <path d="M10,19 A2,2 0 0,0 14,19" fill="none" stroke="#16a34a" stroke-width="2" />
+            </g>
+            <text x="80" y="65" font-size="14" font-weight="800" text-anchor="middle" fill="#0f172a">Notification Serv.</text>
+            <text x="80" y="85" font-size="12" font-weight="600" text-anchor="middle" fill="#16a34a">(Node.js Express)</text>
+          </g>
+        </g>
+
+        <!-- Dynamic Data Pathways -->
+        <g id="service-db-links">
+          <line class="connection-line" data-path="user" x1="145" y1="600" x2="145" y2="870" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+          <line class="connection-line" data-path="product" x1="335" y1="600" x2="335" y2="870" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+          
+          <!-- Special infrastructure path for Cart Service -->
+          <line class="connection-line" data-path="cart-lb" x1="525" y1="600" x2="525" y2="675" stroke="#701a75" stroke-width="2" marker-end="url(#arrow-purple)" />
+          
+          <line class="connection-line" data-path="order" x1="715" y1="600" x2="715" y2="870" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+          <line class="connection-line" data-path="payment" x1="905" y1="600" x2="905" y2="870" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+          <line class="connection-line" data-path="notification" x1="1095" y1="600" x2="1095" y2="870" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)" />
+        </g>
+
+        <!-- ========================================== -->
+        <!-- 4. LOAD BALANCER & CACHE LAYER -->
+        <!-- ========================================== -->
+        <g id="layer-infrastructure" transform="translate(30, 670)">
+          <rect width="1140" height="150" rx="12" fill="url(#lb-grad)" stroke="#e9d5ff" stroke-width="2" />
+          <text x="25" y="32" font-size="14" font-weight="800" fill="#7e22ce" letter-spacing="1px">LOAD BALANCER &amp; CACHE LAYER</text>
+          
+          <!-- Nginx Card -->
+          <g class="interactive-node" data-id="nginx" transform="translate(230, 35)" filter="url(#drop-shadow)">
+            <rect width="320" height="90" rx="10" fill="url(#box-purple)" stroke="#a855f7" stroke-width="2" />
+            <g transform="translate(20, 25)">
+              <polygon points="20,2 38,12 38,32 20,42 2,32 2,12" fill="none" stroke="#7e22ce" stroke-width="2" />
+              <circle cx="20" cy="22" r="6" fill="#7e22ce" />
+              <line x1="20" y1="2" x2="20" y2="42" stroke="#7e22ce" stroke-width="1.5" />
+              <line x1="2" y1="12" x2="38" y2="32" stroke="#7e22ce" stroke-width="1.5" />
+              <line x1="2" y1="32" x2="38" y2="12" stroke="#7e22ce" stroke-width="1.5" />
+            </g>
+            <text x="75" y="38" font-size="15" font-weight="800" fill="#0f172a">Nginx Load Balancer</text>
+            <text x="75" y="58" font-size="13" font-weight="600" fill="#7e22ce">Round-Robin API Distributor</text>
+            <text x="75" y="74" font-size="11" font-weight="500" fill="#64748b">Port 3002 Gateway Routing</text>
+          </g>
+
+          <!-- Redis Card -->
+          <g class="interactive-node" data-id="redis" transform="translate(620, 35)" filter="url(#drop-shadow)">
+            <rect width="320" height="90" rx="10" fill="url(#box-purple)" stroke="#a855f7" stroke-width="2" />
+            <g transform="translate(20, 25)">
+              <rect x="2" y="2" width="36" height="10" rx="2" fill="none" stroke="#7e22ce" stroke-width="2" />
+              <rect x="2" y="16" width="36" height="10" rx="2" fill="none" stroke="#7e22ce" stroke-width="2" />
+              <rect x="2" y="30" width="36" height="10" rx="2" fill="none" stroke="#7e22ce" stroke-width="2" />
+              <line x1="8" y1="7" x2="14" y2="7" stroke="#7e22ce" stroke-width="1.5" stroke-linecap="round" />
+              <line x1="8" y1="21" x2="14" y2="21" stroke="#7e22ce" stroke-width="1.5" stroke-linecap="round" />
+              <line x1="8" y1="35" x2="14" y2="35" stroke="#7e22ce" stroke-width="1.5" stroke-linecap="round" />
+            </g>
+            <text x="75" y="38" font-size="15" font-weight="800" fill="#0f172a">Redis Distributed Cache</text>
+            <text x="75" y="58" font-size="13" font-weight="600" fill="#7e22ce">Active Cart Store &amp; Sessions</text>
+            <text x="75" y="74" font-size="11" font-weight="500" fill="#64748b">In-Memory Performance Booster</text>
+          </g>
+        </g>
+
+        <!-- Local links within LB layer -->
+        <g id="lb-sync-paths">
+          <path class="connection-line" data-path="lb-sync-dash" d="M 580 735 L 620 735" stroke="#7e22ce" stroke-width="2" stroke-dasharray="2 2" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)" />
+          <path class="connection-line" data-path="lb-sync" d="M 580 745 L 620 745" stroke="#7e22ce" stroke-width="2" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)" />
+          <rect x="575" y="700" width="50" height="20" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+          <text x="600" y="713" font-size="9" font-weight="800" fill="#7e22ce" text-anchor="middle">SYNC</text>
+          
+          <!-- Downward connections to vietcart_cart -->
+          <path class="connection-line" data-path="nginx-db" d="M 430 795 L 430 830 L 500 830 L 500 870" fill="none" stroke="#701a75" stroke-width="2" marker-end="url(#arrow-purple)" />
+          <path class="connection-line" data-path="redis-db" d="M 760 795 L 760 830 L 530 830 L 530 870" fill="none" stroke="#701a75" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow-purple)" />
+        </g>
+
+        <!-- ========================================== -->
+        <!-- 5. DATABASE LAYER -->
+        <!-- ========================================== -->
+        <g id="layer-databases" transform="translate(30, 850)">
+          <rect width="1140" height="180" rx="12" fill="url(#db-grad)" stroke="#99f6e4" stroke-width="2" />
+          <text x="25" y="32" font-size="14" font-weight="800" fill="#0f766e" letter-spacing="1px">DATABASE LAYER (DATABASE-PER-SERVICE)</text>
+          
+          <!-- User DB -->
+          <g class="interactive-node" data-id="user-db" transform="translate(35, 45)" filter="url(#shadow-sm)">
+            <path d="M 20 20 L 20 70 A 20 8 0 0 0 60 70 L 60 20 Z" fill="url(#box-teal)" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="20" rx="20" ry="8" fill="#e0f2fe" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="35" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            <ellipse cx="40" cy="50" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            
+            <text x="75" y="30" font-size="13" font-weight="800" fill="#0f172a">vietcart_user</text>
+            <text x="75" y="47" font-size="11" font-weight="600" fill="#0f766e">(MySQL DB)</text>
+            <text x="75" y="63" font-size="10" font-weight="500" fill="#64748b">Auth, Accounts, Roles</text>
+          </g>
+
+          <!-- Product DB -->
+          <g class="interactive-node" data-id="product-db" transform="translate(225, 45)" filter="url(#shadow-sm)">
+            <path d="M 20 20 L 20 70 A 20 8 0 0 0 60 70 L 60 20 Z" fill="url(#box-teal)" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="20" rx="20" ry="8" fill="#e0f2fe" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="35" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            <ellipse cx="40" cy="50" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            
+            <text x="75" y="30" font-size="13" font-weight="800" fill="#0f172a">vietcart_product</text>
+            <text x="75" y="47" font-size="11" font-weight="600" fill="#0f766e">(MySQL DB)</text>
+            <text x="75" y="63" font-size="10" font-weight="500" fill="#64748b">Catalogue, Stock</text>
+          </g>
+
+          <!-- Cart DB -->
+          <g class="interactive-node" data-id="cart-db" transform="translate(415, 45)" filter="url(#shadow-sm)">
+            <path d="M 20 20 L 20 70 A 20 8 0 0 0 60 70 L 60 20 Z" fill="url(#box-teal)" stroke="#0d9488" stroke-width="2.5" />
+            <ellipse cx="40" cy="20" rx="20" ry="8" fill="#e0f2fe" stroke="#0d9488" stroke-width="2.5" />
+            <ellipse cx="40" cy="35" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            <ellipse cx="40" cy="50" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            
+            <text x="75" y="28" font-size="13" font-weight="800" fill="#0f172a">vietcart_cart</text>
+            <text x="75" y="44" font-size="11" font-weight="600" fill="#0f766e">(MySQL DB)</text>
+            <text x="75" y="58" font-size="10" font-weight="700" fill="#b91c1c">Sync Target / Backup</text>
+            <text x="75" y="70" font-size="9" font-weight="500" fill="#64748b">Persistent fallback items</text>
+          </g>
+
+          <!-- Order DB -->
+          <g class="interactive-node" data-id="order-db" transform="translate(605, 45)" filter="url(#shadow-sm)">
+            <path d="M 20 20 L 20 70 A 20 8 0 0 0 60 70 L 60 20 Z" fill="url(#box-teal)" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="20" rx="20" ry="8" fill="#e0f2fe" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="35" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            <ellipse cx="40" cy="50" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            
+            <text x="75" y="30" font-size="13" font-weight="800" fill="#0f172a">vietcart_order</text>
+            <text x="75" y="47" font-size="11" font-weight="600" fill="#0f766e">(MySQL DB)</text>
+            <text x="75" y="63" font-size="10" font-weight="500" fill="#64748b">Orders, Order Items</text>
+          </g>
+
+          <!-- Payment DB -->
+          <g class="interactive-node" data-id="payment-db" transform="translate(795, 45)" filter="url(#shadow-sm)">
+            <path d="M 20 20 L 20 70 A 20 8 0 0 0 60 70 L 60 20 Z" fill="url(#box-teal)" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="20" rx="20" ry="8" fill="#e0f2fe" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="35" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            <ellipse cx="40" cy="50" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            
+            <text x="75" y="30" font-size="13" font-weight="800" fill="#0f172a">vietcart_payment</text>
+            <text x="75" y="47" font-size="11" font-weight="600" fill="#0f766e">(MySQL DB)</text>
+            <text x="75" y="63" font-size="10" font-weight="500" fill="#64748b">Transactions, Logs</text>
+          </g>
+
+          <!-- Notification DB -->
+          <g class="interactive-node" data-id="notification-db" transform="translate(985, 45)" filter="url(#shadow-sm)">
+            <path d="M 20 20 L 20 70 A 20 8 0 0 0 60 70 L 60 20 Z" fill="url(#box-teal)" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="20" rx="20" ry="8" fill="#e0f2fe" stroke="#0d9488" stroke-width="2" />
+            <ellipse cx="40" cy="35" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            <ellipse cx="40" cy="50" rx="20" ry="6" fill="none" stroke="#0d9488" stroke-dasharray="3 3" stroke-width="1.5" />
+            
+            <text x="75" y="30" font-size="13" font-weight="800" fill="#0f172a">vietcart_notification</text>
+            <text x="75" y="47" font-size="11" font-weight="600" fill="#0f766e">(MySQL DB)</text>
+            <text x="75" y="63" font-size="10" font-weight="500" fill="#64748b">User Notifications</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Help Label -->
+    <div class="tooltip-overlay">
+      <div class="tooltip-dot"></div>
+      Hover over any component to highlight its dependencies and trace the request pathway.
+    </div>
+
+    <!-- Floating Component Detail Panel -->
+    <div class="info-panel" id="info-panel">
+      <h3 id="panel-title">Service Details</h3>
+      <span class="tech" id="panel-tech">ReactJS</span>
+      <p id="panel-desc">Details about this component will be loaded on hover.</p>
+      
+      <div class="details" id="panel-details">
+        <div class="details-row">
+          <span class="details-label">Local Port</span>
+          <span class="details-val" id="detail-port">5173</span>
+        </div>
+        <div class="details-row">
+          <span class="details-label">Responsibility</span>
+          <span class="details-val" id="detail-role">User Interface</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Detailed Metadata for Hover Information Panel
+    const componentData = {
+      'client-web': {
+        title: 'Customer Web Portal',
+        tech: 'ReactJS + Vite (Single Page Application)',
+        desc: 'Interactive shopping UI for customers. Provides browse catalog, cart manipulation, checkout flows, purchase histories, and real-time notifications.',
+        port: '5173',
+        role: 'Client Interface & API Consumer'
+      },
+      'client-ab': {
+        title: 'Load Test Client (Apache Benchmark)',
+        tech: 'Apache Benchmark CLI',
+        desc: 'Used during Chapter V load testing to stress-test the single node vs. scaled out Nginx instances under high concurrency loads.',
+        port: 'CLI Tool',
+        role: 'Load Stressing & Validation'
+      },
+      'docker': {
+        title: 'Docker Compose Platform',
+        tech: 'Docker Containers',
+        desc: 'Containerizes the microservices layer along with Nginx LB and Redis Cache. Enables immediate orchestration, cluster networking, and service scaling.',
+        port: 'Docker Network',
+        role: 'Orchestration & Scale-out'
+      },
+      'gateway': {
+        title: 'API Gateway Router',
+        tech: 'Node.js Express + http-proxy-middleware',
+        desc: 'Single Entry Point for all frontend HTTP requests. Intercepts incoming traffic, enforces rate limiting, parses JWTs for auth, and proxies downstream to services.',
+        port: '3000',
+        role: 'Security Gate & Request Dispatcher'
+      },
+      'user': {
+        title: 'User Service',
+        tech: 'Node.js + ExpressJS + JWT',
+        desc: 'Handles customer accounts management: login, signup, passwords cryptographic hashing (bcrypt), profiling, and signs standard JWT for downstream authentication.',
+        port: '3006',
+        role: 'Authentication & Profiles Provider'
+      },
+      'product': {
+        title: 'Product Service',
+        tech: 'Node.js + ExpressJS',
+        desc: 'Manages the e-commerce inventory catalogue. Supplies details, images, categories, and controls synchronous stock levels during checkouts.',
+        port: '3001',
+        role: 'Catalog & Inventory Controller'
+      },
+      'cart': {
+        title: 'Cart Service (Scaled 3x)',
+        tech: 'Node.js + ExpressJS + Redis Cache Integration',
+        desc: 'Provides highly active shopping cart manipulation. Implements caching with Redis for swift checkouts, fallback syncing to persistent MySQL database.',
+        port: 'Ports 3002-x',
+        role: 'High-Concurrency Cart Operations'
+      },
+      'order': {
+        title: 'Order Service',
+        tech: 'Node.js + ExpressJS',
+        desc: 'Manages complete ordering process: cart validation, stock checks, discount application, order generation, transaction logging, and history lookups.',
+        port: '3003',
+        role: 'Order Cycle Manager & Transaction Coordinator'
+      },
+      'payment': {
+        title: 'Payment Service',
+        tech: 'Node.js + ExpressJS',
+        desc: 'Executes transaction validation. Communicates synchronously with simulated payment systems, logs transaction statuses, and updates order states.',
+        port: '3004',
+        role: 'Financial Transaction Integrator'
+      },
+      'notification': {
+        title: 'Notification Service',
+        tech: 'Node.js + ExpressJS + Nodemailer',
+        desc: 'Delivers real-time notifications to users. Supports transaction history logging, email alerts delivery (via SMTP NodeMailer fallback).',
+        port: '3005',
+        role: 'Communications & Event Reporter'
+      },
+      'nginx': {
+        title: 'Nginx Load Balancer',
+        tech: 'Nginx Alpine (Reverse Proxy)',
+        desc: 'Enforces Chapter III high-performance scaling. Distributes incoming shopping cart requests evenly in a Round-Robin style across the 3 Cart instances.',
+        port: '3002',
+        role: 'Reverse Proxy & Traffic Balancer'
+      },
+      'redis': {
+        title: 'Redis In-Memory Cache',
+        tech: 'Redis (Alpine Engine)',
+        desc: 'Shared high-speed key-value cache. Stores active user sessions and active shopping carts to bypass slower MySQL updates during massive spikes.',
+        port: '6379',
+        role: 'High-Speed Session & Cart Cache Store'
+      },
+      'user-db': {
+        title: 'MySQL User Database',
+        tech: 'MySQL (vietcart_user schema)',
+        desc: 'Holds user schemas: usernames, emails, hashed password strings, delivery addresses, telephone numbers, and customer roles (admin/customer).',
+        port: '3306 (XAMPP / Docker)',
+        role: 'Hashed Account Schema Persistency'
+      },
+      'product-db': {
+        title: 'MySQL Product Database',
+        tech: 'MySQL (vietcart_product schema)',
+        desc: 'Persists products schema: titles, descriptions, cost details, categorizations, image links, and absolute available stock integers.',
+        port: '3306 (XAMPP / Docker)',
+        role: 'Catalog & Inventory Persistence'
+      },
+      'cart-db': {
+        title: 'MySQL Cart Database (Backup)',
+        tech: 'MySQL (vietcart_cart schema)',
+        desc: 'Acts as fallback persistent storage for Cart items. Automatically synced to back up active Redis sessions periodically.',
+        port: '3306 (XAMPP / Docker)',
+        role: 'Persistent Cart Fallback'
+      },
+      'order-db': {
+        title: 'MySQL Order Database',
+        tech: 'MySQL (vietcart_order schema)',
+        desc: 'Holds e-commerce order details: purchase structures, cart check logs, delivery logs, product lists, and aggregate billing amounts.',
+        port: '3306 (XAMPP / Docker)',
+        role: 'Purchasing Records Storage'
+      },
+      'payment-db': {
+        title: 'MySQL Payment Database',
+        tech: 'MySQL (vietcart_payment schema)',
+        desc: 'Maintains payment records: transaction dates, secure payment gateway transaction tokens, payment methods, and bank receipt confirmations.',
+        port: '3306 (XAMPP / Docker)',
+        role: 'Financial Audit Log Storage'
+      },
+      'notification-db': {
+        title: 'MySQL Notification Database',
+        tech: 'MySQL (vietcart_notification schema)',
+        desc: 'Retains system log logs and pending inbox items to show to the customer when they log in to the Customer Portal.',
+        port: '3306 (XAMPP / Docker)',
+        role: 'System Notifications Log Storage'
+      }
+    };
+
+    // DOM Elements
+    const svgEl = document.getElementById('interactive-svg');
+    const container = document.getElementById('canvas-container');
+    const viewport = document.getElementById('diagram-viewport');
+    const infoPanel = document.getElementById('info-panel');
+    
+    // Zoom and Pan variables
+    let scale = 0.85;
+    let pointX = 0;
+    let pointY = 0;
+    let start = { x: 0, y: 0 };
+    let isDragging = false;
+
+    // Apply default positioning on startup
+    function applyTransform() {
+      viewport.style.transform = `translate(${pointX}px, ${pointY}px) scale(${scale})`;
+    }
+    
+    // Reset view to fit container
+    function resetView() {
+      const rect = container.getBoundingClientRect();
+      scale = Math.min(rect.width / 1300, rect.height / 1150, 1.0);
+      pointX = (rect.width - 1200 * scale) / 2;
+      pointY = (rect.height - 1080 * scale) / 2;
+      applyTransform();
+    }
+    
+    window.addEventListener('load', resetView);
+    window.addEventListener('resize', resetView);
+
+    // Zoom Button Handlers
+    document.getElementById('btn-zoom-in').addEventListener('click', () => {
+      scale = Math.min(scale + 0.1, 2.5);
+      applyTransform();
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => {
+      scale = Math.max(scale - 0.1, 0.4);
+      applyTransform();
+    });
+    document.getElementById('btn-zoom-reset').addEventListener('click', resetView);
+
+    // Drag to Pan Implementation
+    container.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.interactive-node') || e.target.closest('.controls') || e.target.closest('.info-panel')) return;
+      e.preventDefault();
+      isDragging = true;
+      start = { x: e.clientX - pointX, y: e.clientY - pointY };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      pointX = e.clientX - start.x;
+      pointY = e.clientY - start.y;
+      applyTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    // Scroll to Zoom
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = 0.05;
+      if (e.deltaY < 0) {
+        scale = Math.min(scale + zoomFactor, 2.5);
+      } else {
+        scale = Math.max(scale - zoomFactor, 0.4);
+      }
+      applyTransform();
+    });
+
+    // Interactive Hover and Highlight Routing Architecture logic
+    const allInteractiveNodes = document.querySelectorAll('.interactive-node');
+    
+    allInteractiveNodes.forEach(node => {
+      node.addEventListener('mouseenter', () => {
+        const id = node.getAttribute('data-id');
+        if (!id) return;
+        
+        // Dim all other nodes
+        allInteractiveNodes.forEach(otherNode => {
+          if (otherNode !== node) {
+            otherNode.classList.add('node-dimmed');
+          }
+        });
+        node.classList.add('node-highlighted');
+
+        // Extract direct dependencies to highlight pathways
+        let relatedDb = '';
+        let relatedPath = '';
+        
+        if (id === 'user' || id === 'user-db') {
+          relatedDb = 'user-db';
+          relatedPath = 'user';
+        } else if (id === 'product' || id === 'product-db') {
+          relatedDb = 'product-db';
+          relatedPath = 'product';
+        } else if (id === 'cart' || id === 'cart-db' || id === 'nginx' || id === 'redis') {
+          // Cart System is integrated
+          const relatedNodes = ['cart', 'nginx', 'redis', 'cart-db'];
+          relatedNodes.forEach(nId => {
+            const el = document.querySelector(`[data-id="${nId}"]`);
+            if (el) {
+              el.classList.remove('node-dimmed');
+              el.classList.add('node-highlighted');
+            }
+          });
+          
+          // Highlight cart routes
+          const cartLines = ['cart-lb', 'nginx-db', 'redis-db', 'lb-sync', 'lb-sync-dash'];
+          cartLines.forEach(lId => {
+            const el = document.querySelector(`[data-path="${lId}"]`);
+            if (el) el.classList.add('line-highlighted');
+          });
+          
+          // Light up gateway path
+          const pathEl = document.querySelector(`[data-service-path="cart"]`);
+          if (pathEl) pathEl.classList.add('line-highlighted');
+        } else if (id === 'order' || id === 'order-db') {
+          relatedDb = 'order-db';
+          relatedPath = 'order';
+        } else if (id === 'payment' || id === 'payment-db') {
+          relatedDb = 'payment-db';
+          relatedPath = 'payment';
+        } else if (id === 'notification' || id === 'notification-db') {
+          relatedDb = 'notification-db';
+          relatedPath = 'notification';
+        } else if (id === 'client-web') {
+          const pathEl = document.querySelector(`[data-routes="client-web"]`);
+          if (pathEl) pathEl.classList.add('line-highlighted');
+        } else if (id === 'client-ab') {
+          const pathEl = document.querySelector(`[data-routes="client-ab"]`);
+          if (pathEl) pathEl.classList.add('line-highlighted');
+        }
+
+        // Highlight targeted matching database/service node
+        if (relatedDb) {
+          const dbNode = document.querySelector(`[data-id="${relatedDb}"]`);
+          const sNode = document.querySelector(`[data-id="${id.replace('-db', '')}"]`);
+          if (dbNode) {
+            dbNode.classList.remove('node-dimmed');
+            dbNode.classList.add('node-highlighted');
+          }
+          if (sNode) {
+            sNode.classList.remove('node-dimmed');
+            sNode.classList.add('node-highlighted');
+          }
+        }
+        
+        // Highlight active connections
+        if (relatedPath) {
+          const lineEl = document.querySelector(`[data-path="${relatedPath}"]`);
+          if (lineEl) lineEl.classList.add('line-highlighted');
+          const pathEl = document.querySelector(`[data-service-path="${relatedPath}"]`);
+          if (pathEl) pathEl.classList.add('line-highlighted');
+        }
+
+        // Display Floating Info Panel
+        const meta = componentData[id];
+        if (meta) {
+          document.getElementById('panel-title').innerText = meta.title;
+          document.getElementById('panel-tech').innerText = meta.tech;
+          document.getElementById('panel-desc').innerText = meta.desc;
+          document.getElementById('detail-port').innerText = meta.port;
+          document.getElementById('detail-role').innerText = meta.role;
+          infoPanel.classList.add('visible');
+        }
+      });
+
+      node.addEventListener('mouseleave', () => {
+        // Reset styles on leave
+        allInteractiveNodes.forEach(otherNode => {
+          otherNode.classList.remove('node-dimmed', 'node-highlighted');
+        });
+        
+        document.querySelectorAll('.connection-line').forEach(line => {
+          line.classList.remove('line-highlighted');
+        });
+
+        infoPanel.classList.remove('visible');
+      });
+    });
+
+    // Export SVG File
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      const downloadLink = document.createElement('a');
+      downloadLink.href = svgUrl;
+      downloadLink.download = 'vietcart_overall_architecture.svg';
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+    });
+
+    // Export PNG File using Canvas
+    document.getElementById('btn-export-png').addEventListener('click', () => {
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 1080;
+      const ctx = canvas.getContext('2d');
+      
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      
+      img.onload = function() {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        
+        const pngUrl = canvas.toDataURL('image/png');
+        const downloadLink = document.createElement('a');
+        downloadLink.href = pngUrl;
+        downloadLink.download = 'vietcart_overall_architecture.png';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+        URL.revokeObjectURL(url);
+      };
+      
+      img.src = url;
+    });
+  </script>
+</body>
+</html>
